@@ -1,0 +1,804 @@
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+laptop
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+laptop
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['Surface Laptop 6', 'Acer Aspire 5', 'Legion 7']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['Acer Swift Go 14', 'Surface Laptop Studio 2', 'Acer ConceptD 5', 'Acer TravelMate P4', 'ThinkPad X1 Carbon']
+
+========================
+
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+laptop please
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+laptop please
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['Surface Laptop 6', 'Acer Aspire 5', 'Surface Laptop 6']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['Surface Laptop Studio 2', 'Legion 7', 'Acer Aspire 5', 'Acer ConceptD 5', 'Surface Laptop Studio 2']
+
+========================
+
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+recommend a laptop under 80000
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+recommend a laptop under 80000
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['MSI Raider GE78', 'ThinkPad E14', 'Yoga 9i']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['Dell G16', 'ThinkPad E14', 'Acer Swift Go 14', 'MSI Katana 15', 'Legion 7']
+
+========================
+
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+recommend a laptop under 80001
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+recommend a laptop under 80001
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['ThinkPad E14', 'Surface Laptop 6', 'ThinkPad X1 Carbon']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['ThinkPad X1 Carbon', 'Dell G16', 'Acer Swift Go 14', 'MSI Katana 15', 'ThinkPad E14']
+
+========================
+
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+recommend a laptop under 80000
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+recommend a laptop under 80000
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['MSI Raider GE78', 'ThinkPad E14', 'Yoga 9i']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['Dell G16', 'ThinkPad E14', 'Acer Swift Go 14', 'MSI Katana 15', 'Legion 7']
+
+========================
+
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+recommend a laptop under 80005
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+recommend a laptop under 80005
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['Surface Laptop 6', 'Acer Aspire 5', 'ThinkPad E14']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['Legion 5 Pro', 'Yoga 9i', 'Yoga 9i', 'MSI Katana 15', 'MSI Katana 15']
+
+========================
+
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+i need a best gaming laptop
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+i need a best gaming laptop
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['IdeaPad Gaming 3', 'Razer Book 13', 'Asus TUF Gaming A15']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['Razer Book 13', 'Acer Aspire 5', 'Surface Laptop 6', 'Razer Book 13', 'MSI Titan GT77']
+
+========================
+
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+why this razer book and acer aspire was best gaming laptop what is the feature in this laptop
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+why this razer book and acer aspire was best gaming laptop what is the feature in this laptop
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['Razer Book 13', 'Razer Book 13', 'Razer Book 13']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['Razer Book 13', 'Razer Blade 16', 'Acer Aspire 5', 'Acer Aspire 5', 'Razer Book 13']
+
+========================
+
+
+========================
+USER QUERY
+==========
+
+Detected Intent
+RECOMMEND
+
+Extracted Category
+None
+
+Extracted Brand
+None
+
+Extracted Budget
+Min: None, Max: None
+
+Extracted Keywords
+you can answer me why this latop is best for gaming
+
+Generated MongoDB Filter
+{}
+
+MongoDB Results Count
+0
+
+Top MongoDB Products
+[]
+
+Generated FAISS Search Text
+you can answer me why this latop is best for gaming
+
+Category Filter Sent To FAISS
+None
+
+Top FAISS Results
+['BenQ Gaming Router', 'BenQ Ergonomic Gaming Mouse', 'Razer Gaming Router']
+
+Merged Results
+5
+
+Final Products Sent To LLM
+['Elgato VR Headset', 'BenQ Trackball Gaming Mouse', 'Elgato Xbox Series X', 'BenQ PlayStation 5 Slim', 'Elgato PlayStation 5 Pro']
+
+========================
+
+
+========================
+User Query
+Recommend a laptop
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': 'Laptop', 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': 'laptop', 'min_rating': None}
+
+MongoDB Filter
+{'category': 'Laptop'}
+
+MongoDB Result Count
+20
+
+FAISS Query
+laptop
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Razer Blade 14', 'ThinkPad X1 Carbon', 'Razer Blade 16', 'MacBook Pro 14 M4', 'HP Envy 16']
+========================
+
+
+========================
+User Query
+Recommend a laptop under 80000
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': 'Laptop', 'brand': None, 'min_price': None, 'max_price': 80000.0, 'use_cases': [], 'keywords': 'laptop under 80000', 'min_rating': None}
+
+MongoDB Filter
+{'category': 'Laptop', 'price': {'$lte': 80000.0}}
+
+MongoDB Result Count
+20
+
+FAISS Query
+laptop under 80000
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Surface Laptop Studio 2', 'Asus ROG Zephyrus G14', 'Surface Laptop Studio 2', 'Dell Latitude 7450', 'MacBook Pro 16 M4 Max']
+========================
+
+
+========================
+User Query
+Recommend a gaming phone under 30000
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': 'Recommend a gaming phone under 30000', 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+Recommend a gaming phone under 30000
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['OnePlus 13R', 'Nothing Phone 2a Plus', 'Vivo Y200e', 'Nothing Phone 3', 'Nothing Phone 2a']
+========================
+
+
+========================
+User Query
+Recommend running shoes
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': 'Recommend running shoes', 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+Recommend running shoes
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Beige Formal Oxford Shoes', 'Nivia Track Pants', 'Blue Sneakers', 'Garmin Cricket Shoes', 'Boldfit Walking Shoes']
+========================
+
+
+========================
+User Query
+Compare iPhone 16 Pro vs Samsung Galaxy S25 Ultra
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': 'Compare iPhone 16 Pro vs Samsung Galaxy S25 Ultra', 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+Compare iPhone 16 Pro vs Samsung Galaxy S25 Ultra
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['iPhone 15 Pro', 'iPhone 16', 'iPhone 15 Pro', 'iPhone 15 Pro', 'iPhone 16 Pro']
+========================
+
+
+========================
+User Query
+Recommend a laptop
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': 'Recommend a laptop', 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+Recommend a laptop
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['HP Victus 16', 'Asus ProArt Studiobook', 'Legion 7', 'Legion 7', 'Surface Laptop Studio 2']
+========================
+
+
+========================
+User Query
+compare
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': 'compare', 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+compare
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Nothing CMF Phone 1', 'Motorola Edge 50 Ultra', 'Khaki Slim Fit Shirt', 'Nothing Phone 2', 'Motorola Edge 50 Pro']
+========================
+
+
+========================
+User Query
+compare me
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': 'compare me', 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+compare me
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Nothing Phone 2a', 'Nothing Phone 2', 'Nothing Phone 2a', 'White Denim Shorts', 'Oppo Find X8 Pro']
+========================
+
+
+========================
+User Query
+I am going to Goa.
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': 'I am going to Goa.', 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+I am going to Goa.
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Blue Canvas Belt', 'Beige Maxi Dress', 'Brown Oversized T-Shirt', 'Red Maxi Dress', 'Brown Formal Trousers']
+========================
+
+
+========================
+User Query
+I'm starting college next month
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': "I'm starting college next month", 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+I'm starting college next month
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Black Formal Shirt', 'Navy Crossbody Bag', 'HP Pavilion 15', 'Decathlon Pre-Workout', 'Razer Book 13']
+========================
+
+
+========================
+User Query
+I'm joining a gym
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': "I'm joining a gym", 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+I'm joining a gym
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Nike Gym Gloves', 'Whoop Weightlifting Belt', 'Boldfit Gym Bag', 'MuscleBlaze Pre-Workout', 'Decathlon Pre-Workout']
+========================
+
+
+========================
+User Query
+I'm getting married.
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': "I'm getting married.", 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+I'm getting married.
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Olive Lehenga Choli', 'Beige Formal Blazer', 'Blue Maxi Dress', 'Blue Canvas Belt', 'Burgundy Co-ord Set']
+========================
+
+
+========================
+User Query
+I'm working from home.
+
+Intent
+RECOMMEND
+
+Extracted Entities
+{'category': None, 'brand': None, 'min_price': None, 'max_price': None, 'use_cases': [], 'keywords': "I'm working from home.", 'min_rating': None}
+
+MongoDB Filter
+{}
+
+MongoDB Result Count
+0
+
+FAISS Query
+I'm working from home.
+
+FAISS Result Count
+15
+
+Merged Result Count
+5
+
+Final Products Sent To LLM
+['Surface Pro 11', 'Acer TravelMate P4', 'Legion 5 Pro', 'Yoga 9i', 'ThinkPad E14']
+========================
+

@@ -1,0 +1,201 @@
+{
+  "success": true,
+  "session_id": "a1",
+  "response": "I apologize, but it looks like I don't have any laptops in my current selection that match your request. The products I found are for different categories:\n\n*   **Vector X Track Pants** (\u20b916,464)\n*   **Black Salwar Suit** (\u20b911,164)\n*   **Acer Predator Gaming Monitor 144Hz** (\u20b930,541)\n*   **Mint Flip Flops** (\u20b911,445)\n\nWould you like me to look for something else, or perhaps a different category of product?",
+  "intent": "RECOMMEND",
+  "products": [
+    {
+      "id": "P0967",
+      "name": "Vector X Track Pants",
+      "category": "Fitness",
+      "brand": "Vector X",
+      "price": 16464,
+      "rating": 5.0,
+      "tags": [
+        "sweat-wicking",
+        "football",
+        "lightweight",
+        "GPS",
+        "protein",
+        "calorie tracking"
+      ],
+      "use_cases": [
+        "HIIT sessions",
+        "marathon training",
+        "sports performance",
+        "cardio training",
+        "beginner fitness"
+      ],
+      "description": "The Vector X Track Pants is a premium apparel product priced at \u20b916,464. Designed for sports performance, it helps you achieve your fitness goals effectively. Trusted by athletes and fitness enthusiasts across India.",
+      "specs": {
+        "Subcategory": "Apparel",
+        "Weight/Size": "5lb",
+        "Material": "Silicone",
+        "Color": "White",
+        "Warranty": "1 year"
+      }
+    },
+    {
+      "id": "P0906",
+      "name": "Black Salwar Suit",
+      "category": "Fashion",
+      "brand": "Crocs",
+      "price": 11164,
+      "rating": 5.0,
+      "tags": [
+        "winter wear",
+        "men",
+        "party wear",
+        "athleisure",
+        "cotton",
+        "wedding",
+        "indo-western",
+        "kids",
+        "travel",
+        "streetwear"
+      ],
+      "use_cases": [
+        "monsoon wear",
+        "winter layering",
+        "ethnic occasion",
+        "festive season",
+        "wedding",
+        "hill station trip"
+      ],
+      "description": "The Black Salwar Suit by Crocs is a versatile ethnic piece priced at \u20b911,164. Made from premium Rayon, it is perfect for ethnic occasion and hill station trip. Available in Black and other shades, it pairs well with most outfits.",
+      "specs": {
+        "Fabric": "Rayon",
+        "Fit": "Regular Fit",
+        "Subcategory": "Ethnic",
+        "Available Sizes": [
+          "M",
+          "S",
+          "XXL",
+          "XS"
+        ],
+        "Care": "Hand Wash Only"
+      }
+    },
+    {
+      "id": "P0872",
+      "name": "Acer Predator Gaming Monitor 144Hz",
+      "category": "Gaming",
+      "brand": "Acer Predator",
+      "price": 30541,
+      "rating": 5.0,
+      "tags": [
+        "high refresh rate",
+        "PlayStation",
+        "ergonomic",
+        "DPI",
+        "console gaming",
+        "streaming",
+        "Steam",
+        "360Hz"
+      ],
+      "use_cases": [
+        "indie gaming",
+        "single player adventures",
+        "tournament play"
+      ],
+      "description": "The Acer Predator Gaming Monitor 144Hz is a professional gaming monitor by Acer Predator, priced at \u20b930,541. Built for indie gaming and tournament play, it delivers an immersive gaming experience. A must-have for serious gamers and enthusiasts.",
+      "specs": {
+        "Subcategory": "Monitor",
+        "Connectivity": "USB-A",
+        "Color": "Black",
+        "Warranty": "3 years",
+        "Compatibility": "Xbox"
+      }
+    },
+    {
+      "id": "P0864",
+      "name": "Mint Flip Flops",
+      "category": "Fashion",
+      "brand": "Van Heusen",
+      "price": 11445,
+      "rating": 5.0,
+      "tags": [
+        "festive",
+        "synthetic",
+        "unisex",
+        "eco-friendly",
+        "streetwear",
+        "cotton"
+      ],
+      "use_cases": [
+        "college",
+        "monsoon wear",
+        "office wear",
+        "wedding",
+        "Indo-western fusion"
+      ],
+      "description": "The Mint Flip Flops by Van Heusen is a versatile footwear piece priced at \u20b911,445. Made from premium Denim, it is perfect for office wear and wedding. Available in Mint and other shades, it pairs well with most outfits.",
+      "specs": {
+        "Fabric": "Denim",
+        "Fit": "Regular Fit",
+        "Subcategory": "Footwear",
+        "Available Sizes": [
+          "M",
+          "S",
+          "L",
+          "XXL"
+        ],
+        "Care": "Hand Wash Only"
+      }
+    },
+    {
+      "id": "P0850",
+      "name": "Nothing Phone 2a",
+      "category": "Mobile",
+      "brand": "Nothing",
+      "price": 64737,
+      "rating": 5.0,
+      "tags": [
+        "vlogging",
+        "Exynos",
+        "under-display fingerprint",
+        "macro camera",
+        "content creation",
+        "foldable",
+        "long battery",
+        "periscope lens",
+        "Reels",
+        "YouTube",
+        "AI camera"
+      ],
+      "use_cases": [
+        "work from home",
+        "calls and messaging",
+        "daily use",
+        "gaming",
+        "vlogging",
+        "travel"
+      ],
+      "description": "The Nothing Phone 2a by Nothing is a stunning smartphone priced at \u20b964,737. Equipped with Dimensity 7300, 12GB RAM, and a 50MP main camera, it is ideal for gaming and vlogging. The 4500mAh battery with 67W fast charging ensures all-day usage.",
+      "specs": {
+        "RAM": "12GB",
+        "Storage": "256GB",
+        "Battery": "4500mAh",
+        "Main Camera": "50MP",
+        "Front Camera": "50MP",
+        "Charging": "67W",
+        "Display": "6.7 inch",
+        "Processor": "Dimensity 7300",
+        "OS": "Android 15"
+      }
+    }
+  ],
+  "sources_used": [
+    "mongodb",
+    "faiss"
+  ],
+  "extracted_query": {
+    "category": null,
+    "brand": null,
+    "min_price": null,
+    "max_price": 80000.0,
+    "use_cases": [],
+    "keywords": "Recommend a laptop under 80,000",
+    "min_rating": null
+  }
+}
