@@ -70,6 +70,7 @@ class SessionContext:
 
     # Product tracking
     shown_product_ids:  list[str]       = field(default_factory=list)
+    shown_products:     list[dict]      = field(default_factory=list)  # full objects for memory-aware comparison
     rejected_ids:       set             = field(default_factory=set)
     interested_ids:     list[str]       = field(default_factory=list)
 
@@ -204,8 +205,10 @@ class ConversationMemory:
                     setattr(ctx, key, value)
                     logger.debug("Context updated: %s.%s = %s", session_id[:8], key, value)
 
-    def add_shown_products(self, session_id: str, product_ids: list[str]) -> None:
-        """Track which products have been shown to avoid repetition."""
+    def add_shown_products(self, session_id: str, product_ids: list[str], product_objects: list[dict] | None = None) -> None:
+        """Track which products have been shown to avoid repetition.
+        product_objects: full product dicts — stored for memory-aware comparison resolution.
+        """
         with self._lock:
             if session_id not in self._sessions:
                 return
@@ -213,8 +216,17 @@ class ConversationMemory:
             for pid in product_ids:
                 if pid not in ctx.shown_product_ids:
                     ctx.shown_product_ids.append(pid)
-            # Keep last 50 shown products
+            # Keep last 50 shown product IDs
             ctx.shown_product_ids = ctx.shown_product_ids[-50:]
+            # Store full objects (for fuzzy name resolution in comparisons)
+            if product_objects:
+                for p in product_objects:
+                    pid = str(p.get("_id") or p.get("id") or p.get("name", ""))
+                    if not any(str(existing.get("_id") or existing.get("id") or existing.get("name","")) == pid
+                               for existing in ctx.shown_products):
+                        ctx.shown_products.append(p)
+                # Keep last 20 shown product objects
+                ctx.shown_products = ctx.shown_products[-20:]
 
     def add_preference_signal(self, session_id: str, signal: str) -> None:
         """
@@ -237,6 +249,16 @@ class ConversationMemory:
             if s is None:
                 return set()
             return set(s.context.shown_product_ids)
+
+    def get_shown_products(self, session_id: str) -> list[dict]:
+        """Return full product objects shown in this session — used for
+        memory-aware comparison (e.g. user says "compare razer book and acer"
+        after seeing those products listed two turns ago)."""
+        with self._lock:
+            s = self._sessions.get(session_id)
+            if s is None:
+                return []
+            return list(s.context.shown_products)
 
     # ── Internal helpers ───────────────────────────────────────────────────────
 

@@ -119,8 +119,10 @@ def search_by_exact_names(product_names: list[str]) -> list[dict]:
     if products_collection is None or not product_names:
         return []
 
+    # FIX: Removed strict ^ $ anchors — partial/substring match so "Galaxy S24"
+    # matches a query of "s24" or "samsung s24" after fuzzy preprocessing.
     name_clauses = [
-        {"name": {"$regex": f"^{_escape_regex(n)}$", "$options": "i"}} for n in product_names
+        {"name": {"$regex": _escape_regex(n), "$options": "i"}} for n in product_names
     ]
     cursor = products_collection.find({"$or": name_clauses}).limit(EXACT_MATCH_LIMIT * len(product_names))
     return list(cursor)
@@ -139,12 +141,20 @@ def search_products(entities: dict[str, Any]) -> list[dict]:
         return []
 
     product_names = entities.get("product_names") or []
+    keywords = entities.get("keywords")
+    if keywords and isinstance(keywords, str) and keywords not in product_names:
+        product_names.append(keywords.strip())
+
     if product_names:
         exact = search_by_exact_names(product_names)
         if exact:
             return _rank(exact)
 
     mongo_filter = build_filter(entities)
+    if not mongo_filter:
+        logger.info("search_products: empty filter, relying entirely on semantic search")
+        return []
+
     try:
         cursor = products_collection.find(mongo_filter).limit(BROAD_MATCH_LIMIT)
         return _rank(list(cursor))

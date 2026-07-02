@@ -17,7 +17,7 @@ from backend.llm.prompts import INTENT_SYSTEM, INTENT_USER
 
 logger = logging.getLogger(__name__)
 
-VALID_INTENTS = {"RECOMMEND", "COMPARE", "FILTER", "CHITCHAT", "UNCLEAR", "SITUATIONAL"}
+VALID_INTENTS = {"RECOMMEND", "COMPARE", "FILTER", "CHITCHAT", "UNCLEAR", "SITUATIONAL", "OUT_OF_DOMAIN"}
 
 # ── Rule-based patterns ────────────────────────────────────────────────────────
 
@@ -27,6 +27,13 @@ _CHITCHAT_PATTERNS = [
     r"^(bye|goodbye|see\s*you|cya)\b",
     r"^how\s*(are\s*you|r\s*u)\b",
     r"^(ok|okay|got\s*it|sure|alright|cool|great|nice|perfect|awesome)\s*[\.!]*$",
+]
+
+# NEW: Out-of-Domain patterns
+_OOD_PATTERNS = [
+    r"\b(?:buy|rent|find)\s+(?:house|property|apartment|flat|villa|land|real\s+estate)\b",
+    r"\b(?:book)\s+(?:a\s+)?(?:hotel|flight|ticket|cab|ride)\b",
+    r"\b(?:hire)\s+(?:a\s+)?(?:plumber|electrician|mechanic|doctor|lawyer)\b",
 ]
 
 _COMPARE_PATTERNS = [
@@ -45,15 +52,15 @@ _FILTER_PATTERNS = [
 
 # NEW: Situational life-event triggers — checked before LLM
 _SITUATIONAL_PATTERNS = [
-    r"\bi'?m\s+(going|travelling|visiting|moving|heading)\s+(to|for)\b",
-    r"\bi'?m\s+(joining|starting|beginning|planning\s+to\s+start)\b",
-    r"\bi\s+(am|will\s+be)\s+(joining|starting|going|moving)\b",
-    r"\bjoining\s+(college|university|gym|office|company)\b",
-    r"\bstarting\s+(gym|college|job|work|business|youtube|streaming)\b",
-    r"\bgoing\s+to\s+(goa|beach|mountains|college|office|trek|wedding)\b",
+    r"\b(?:i'?m|we|we'?re)\s+(?:going|travelling|visiting|moving|heading)\s+(?:to|for)\b",
+    r"\b(?:i'?m|we|we'?re)\s+(?:joining|starting|beginning|planning\s+to\s+start)\b",
+    r"\b(?:i|we)\s+(?:am|are|will\s+be)\s+(?:joining|starting|going|moving)\b",
+    r"\bjoining\s+(?:the\s+|a\s+)?(college|university|gym|office|company)\b",
+    r"\bstarting\s+(?:the\s+|a\s+)?(gym|college|job|work|business|youtube|streaming)\b",
+    r"\bgoing\s+to\s+(?:the\s+|a\s+)?(goa|beach|mountains|college|office|trek|wedding|marriage|marrige)\b",
     r"\b(work|working)\s+from\s+home\b",
     r"\bgetting\s+married\b",
-    r"\bwedding\s+(shopping|prep|preparation)\b",
+    r"\b(wedding|marriage|marrige)\s+(shopping|prep|preparation)\b",
     r"\b(content\s+creator|youtuber|streamer|influencer)\b",
     r"\b(becoming|want\s+to\s+become)\s+a?\s*(developer|programmer|designer)\b",
 ]
@@ -78,6 +85,11 @@ def _rule_based_intent(message: str) -> str | None:
     for pattern in _FILTER_PATTERNS:
         if re.search(pattern, m):
             return "FILTER"
+
+    # NEW: Check for Out-Of-Domain
+    for pattern in _OOD_PATTERNS:
+        if re.search(pattern, m):
+            return "OUT_OF_DOMAIN"
 
     if len(m.split()) <= 2 and not any(
         kw in m for kw in ["phone", "laptop", "shoe", "shirt", "gym", "game", "camera"]

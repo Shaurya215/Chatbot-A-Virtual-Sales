@@ -49,7 +49,15 @@ def _load() -> None:
 def _embed(keywords: list[str]) -> "np.ndarray | None":
     if not keywords:
         return None
-    from .faiss_indexer import embed_text  # adjust to your actual embedding fn name
+    # FIX: Changed from relative to absolute import; also guarded for missing module
+    try:
+        from backend.faiss_indexer import embed_text
+    except ImportError:
+        try:
+            from faiss_indexer import embed_text
+        except ImportError:
+            logger.error("faiss_indexer not found — update this import to match your project")
+            return None
     return embed_text(" ".join(keywords))
 
 

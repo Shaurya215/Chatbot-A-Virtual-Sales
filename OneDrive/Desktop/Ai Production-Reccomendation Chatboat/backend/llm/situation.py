@@ -1,420 +1,443 @@
 """
-backend/llm/situation.py
-─────────────────────────
-NEW FILE — Phase 1 of context-aware upgrade.
+backend/llm/responder.py  [UPGRADED — v3]
 
-Situation Detection Engine:
-  Understands life events from natural language and maps them
-  to predicted product needs — WITHOUT keyword matching.
+NEW: generate_comparison() — retrieves both products from MongoDB by name,
+     runs structured comparison via Gemini, handles not-found gracefully.
 
-  "I'm going to Goa"     → beach_vacation → [beachwear, sunscreen, camera...]
-  "Joining college"      → student_life   → [laptop, backpack, stationery...]
-  "Starting gym"         → gym_beginner   → [shoes, protein, gym wear...]
+UPGRADED: generate_response() — now explicitly instructs LLM to use
+     only database products (anti-hallucination prompt addition).
 
-Architecture decision:
-  - Rule-based situation map handles 90% of cases (zero Gemini calls)
-  - Gemini only called for novel/complex situations not in the map
-  - Returns a SituationContext object consumed by pipeline.py
-
-Public API
-──────────
-  detect_situation(message, history) -> SituationContext
+UNCHANGED: function signatures, imports, fallback logic.
 """
 
 import json
 import logging
 import re
-from dataclasses import dataclass, field
 from typing import Optional
 
 from backend.llm.client import chat_completion
+from backend.llm.prompts import (
+    COMPARISON_NOT_FOUND, COMPARISON_SYSTEM, COMPARISON_USER,
+    RESPONSE_SYSTEM, RESPONSE_USER,
+    SITUATION_RESPONSE_SYSTEM, SITUATION_RESPONSE_USER,
+)
 
 logger = logging.getLogger(__name__)
 
-
-# ── Situation → Product Need Map ───────────────────────────────────────────────
-# Each situation maps to:
-#   categories: which product categories are relevant
-#   keywords:   FAISS search terms per category
-#   tags:       product tags that match this situation
-#   follow_up:  clarifying question if budget/preference unknown
-
-SITUATION_MAP: dict[str, dict] = {
-
-    "beach_vacation": {
-        "triggers": [
-            "goa", "beach", "sea side", "seaside", "coastal", "bali", "maldives",
-            "beach trip", "beach vacation", "going to beach", "summer vacation",
-            "kerala backwaters", "andaman", "lakshadweep",
-        ],
-        "categories": ["Fashion", "Fitness", "Mobile"],
-        "needs": [
-            {"category": "Fashion",  "keywords": "beach wear swimwear casual summer shirt sunglasses slippers sandals",  "tags": ["beach", "summer", "casual", "lightweight"]},
-            {"category": "Mobile",   "keywords": "waterproof power bank portable charger action camera travel",          "tags": ["travel", "outdoor", "waterproof"]},
-            {"category": "Fitness",  "keywords": "sunscreen moisturiser lip balm travel kit skincare",                   "tags": ["travel", "skincare", "outdoor"]},
-        ],
-        "situation_label": "Beach Vacation",
-        "response_context": "For your beach trip, you'll want comfortable, lightweight clothing and travel essentials.",
-        "follow_up": "Which part of the trip matters most — clothing, photography gear, or travel accessories?",
-    },
-
-    "college_joining": {
-        "triggers": [
-            "joining college", "starting college", "going to college", "college life",
-            "hostel", "first year", "freshman", "university", "joining university",
-            "engineering college", "medical college", "btech", "mtech", "graduation",
-        ],
-        "categories": ["Laptop", "Fashion", "Fitness", "Gaming"],
-        "needs": [
-            {"category": "Laptop",  "keywords": "student laptop lightweight college programming study",             "tags": ["student", "college", "programming", "portable"]},
-            {"category": "Fashion", "keywords": "casual college wear backpack jeans tshirt",                       "tags": ["casual", "college", "daily wear"]},
-            {"category": "Gaming",  "keywords": "headphones earphones gaming mouse keyboard study accessories",    "tags": ["accessories", "student", "productivity"]},
-        ],
-        "situation_label": "College Life",
-        "response_context": "Starting college is exciting! Here are essentials for a great college experience.",
-        "follow_up": "What's your priority — laptop for studies, daily wear, or room accessories?",
-    },
-
-    "gym_beginner": {
-        "triggers": [
-            "joining gym", "starting gym", "going to gym", "gym membership",
-            "fitness journey", "weight loss", "getting fit", "start working out",
-            "gym beginner", "workout plan", "gym routine",
-        ],
-        "categories": ["Fitness", "Fashion"],
-        "needs": [
-            {"category": "Fitness", "keywords": "gym shoes training shoes workout beginners dumbbell mat",          "tags": ["gym", "beginner", "workout", "fitness"]},
-            {"category": "Fashion", "keywords": "gym wear track pants tshirt sports bra gym clothes",              "tags": ["gym", "activewear", "sports"]},
-            {"category": "Fitness", "keywords": "protein supplement whey beginner gym bag shaker bottle",          "tags": ["gym", "supplement", "beginner"]},
-        ],
-        "situation_label": "Gym Starter Kit",
-        "response_context": "Starting your fitness journey is great! Here are the essentials to get started right.",
-        "follow_up": "Are you focused on weight loss, muscle building, or general fitness?",
-    },
-
-    "work_from_home": {
-        "triggers": [
-            "work from home", "wfh", "remote work", "working remotely",
-            "home office", "work at home", "remote job", "freelancing from home",
-            "online work setup",
-        ],
-        "categories": ["Laptop", "Gaming", "Fashion"],
-        "needs": [
-            {"category": "Laptop",  "keywords": "laptop work productivity webcam monitor home office",         "tags": ["work", "productivity", "home office"]},
-            {"category": "Gaming",  "keywords": "headset microphone webcam keyboard mouse ergonomic chair",   "tags": ["home office", "productivity", "ergonomic"]},
-            {"category": "Fashion", "keywords": "comfortable casual home wear presentable video call",         "tags": ["casual", "work from home", "comfortable"]},
-        ],
-        "situation_label": "Work From Home Setup",
-        "response_context": "A great home office setup makes all the difference for productivity.",
-        "follow_up": "What's missing from your setup — laptop, audio/video gear, or comfortable wear?",
-    },
-
-    "trekking": {
-        "triggers": [
-            "trekking", "trek", "hiking", "hill station", "mountains", "manali",
-            "himachal", "uttarakhand", "mussoorie", "ooty", "camping", "backpacking",
-            "adventure trip", "outdoor adventure",
-        ],
-        "categories": ["Fashion", "Fitness", "Mobile"],
-        "needs": [
-            {"category": "Fitness", "keywords": "trekking shoes hiking boots trail shoes ankle support",        "tags": ["trekking", "outdoor", "hiking"]},
-            {"category": "Fashion", "keywords": "jacket windbreaker thermals trekking pants waterproof layer", "tags": ["trekking", "outdoor", "winter", "layering"]},
-            {"category": "Mobile",  "keywords": "power bank rugged phone action camera GPS tracker",           "tags": ["outdoor", "travel", "rugged", "battery"]},
-        ],
-        "situation_label": "Trekking & Adventure",
-        "response_context": "For trekking, gear that is durable, weather-resistant, and lightweight is key.",
-        "follow_up": "What type of trek — day hike, overnight camping, or multi-day expedition?",
-    },
-
-    "content_creation": {
-        "triggers": [
-            "content creator", "youtuber", "starting youtube", "starting instagram",
-            "vlogging", "streaming", "twitch streamer", "podcast", "reels creator",
-            "content creation", "influencer", "social media creator",
-        ],
-        "categories": ["Mobile", "Gaming", "Laptop"],
-        "needs": [
-            {"category": "Mobile",  "keywords": "camera phone vlogging selfie camera video quality",           "tags": ["photography", "video", "content creation", "vlogging"]},
-            {"category": "Gaming",  "keywords": "microphone ring light tripod capture card streaming",         "tags": ["streaming", "content creation", "accessories"]},
-            {"category": "Laptop",  "keywords": "laptop video editing content creation powerful GPU",          "tags": ["content creation", "video editing", "powerful"]},
-        ],
-        "situation_label": "Content Creation Setup",
-        "response_context": "Great gear is the foundation of quality content. Here's what top creators use.",
-        "follow_up": "What platform are you creating for — YouTube, Instagram Reels, or live streaming?",
-    },
-
-    "software_developer": {
-        "triggers": [
-            "software developer", "software engineer", "programmer", "coding", "developer setup",
-            "becoming developer", "learning programming", "web developer", "data scientist",
-            "machine learning engineer", "devops", "full stack",
-        ],
-        "categories": ["Laptop", "Gaming"],
-        "needs": [
-            {"category": "Laptop",  "keywords": "developer laptop programming coding powerful RAM SSD",        "tags": ["programming", "developer", "powerful", "student"]},
-            {"category": "Gaming",  "keywords": "mechanical keyboard ergonomic mouse external monitor",       "tags": ["productivity", "developer", "ergonomic"]},
-        ],
-        "situation_label": "Developer Workstation",
-        "response_context": "A good dev setup dramatically improves coding speed and reduces fatigue.",
-        "follow_up": "What kind of development — web, mobile, data science, or game dev?",
-    },
-
-    "wedding": {
-        "triggers": [
-            "getting married", "wedding", "shaadi", "marriage", "engagement",
-            "my wedding", "bride", "groom", "wedding shopping", "wedding outfit",
-        ],
-        "categories": ["Fashion"],
-        "needs": [
-            {"category": "Fashion", "keywords": "sherwani kurta lehenga wedding ethnic formal occasion",  "tags": ["wedding", "ethnic", "festive", "occasion"]},
-            {"category": "Mobile",  "keywords": "camera phone wedding photography portrait",              "tags": ["photography", "portrait"]},
-        ],
-        "situation_label": "Wedding Shopping",
-        "response_context": "For your special day, you deserve the finest in occasion wear.",
-        "follow_up": "Are you shopping for the bride, groom, or wedding guests?",
-    },
-
-    "travel_general": {
-        "triggers": [
-            "travelling", "travel", "going on a trip", "vacation", "holiday",
-            "road trip", "flight", "tour", "visiting", "trip to",
-        ],
-        "categories": ["Fashion", "Mobile", "Fitness"],
-        "needs": [
-            {"category": "Fashion", "keywords": "travel clothes lightweight wrinkle free casual",          "tags": ["travel", "lightweight", "casual"]},
-            {"category": "Mobile",  "keywords": "power bank travel adapter earphones travel accessories",  "tags": ["travel", "portable", "accessories"]},
-        ],
-        "situation_label": "Travel Essentials",
-        "response_context": "Smart packing makes every trip better. Here are the travel essentials.",
-        "follow_up": "What kind of trip — beach, mountains, city, or international travel?",
-    },
-
-    "gaming_setup": {
-        "triggers": [
-            "gaming setup", "gaming room", "pc build", "gaming rig", "esports",
-            "competitive gaming", "setting up gaming", "want to game", "start gaming",
-        ],
-        "categories": ["Gaming", "Laptop"],
-        "needs": [
-            {"category": "Gaming",  "keywords": "gaming headset mouse keyboard monitor controller RGB",   "tags": ["gaming", "esports", "rgb", "competitive"]},
-            {"category": "Laptop",  "keywords": "gaming laptop high refresh rate RTX GPU",               "tags": ["gaming", "high performance", "GPU"]},
-        ],
-        "situation_label": "Gaming Setup",
-        "response_context": "Here's what every serious gamer needs for an immersive setup.",
-        "follow_up": "Are you building a PC gaming setup or looking for a gaming laptop?",
-    },
-}
+MAX_PRODUCTS_IN_PROMPT = 4
 
 
-# ── Data classes ───────────────────────────────────────────────────────────────
+def _format_history(history: list[dict]) -> str:
+    if not history:
+        return "No previous conversation."
+    lines = []
+    for turn in history[-4:]:
+        role = turn.get("role", "user").capitalize()
+        content = turn.get("content", "")[:300]
+        lines.append(f"{role}: {content}")
+    return "\n".join(lines)
 
-@dataclass
-class ProductNeed:
-    """A single predicted product need derived from the situation."""
-    category:  str
-    keywords:  str
-    tags:      list[str] = field(default_factory=list)
-    priority:  int       = 1    # 1 = primary, 2 = secondary, 3 = optional
+
+def _format_products(products: list[dict]) -> str:
+    """Compact product JSON — only fields LLM needs, no _id."""
+    trimmed = []
+    for p in products[:MAX_PRODUCTS_IN_PROMPT]:
+        specs = p.get("specs", {})
+        key_specs = {k: v for k, v in specs.items()
+                     if k in {"RAM", "Storage", "Processor", "Battery", "GPU",
+                               "Display", "Fabric", "Material", "Subcategory",
+                               "Connectivity", "OS", "Weight"}}
+        trimmed.append({
+            "name":      p.get("name"),
+            "brand":     p.get("brand"),
+            "price":     p.get("price"),
+            "rating":    p.get("rating"),
+            "use_cases": p.get("use_cases", [])[:3],
+            "tags":      p.get("tags", [])[:4],
+            "desc":      str(p.get("description", ""))[:150],
+            "specs":     key_specs,
+        })
+    return json.dumps(trimmed, ensure_ascii=False, separators=(",", ":"))
 
 
-@dataclass
-class SituationContext:
+def _format_single_product(product: dict) -> str:
+    """Full product JSON for comparison — include all specs."""
+    p = dict(product)
+    p.pop("_id", None)
+    p.pop("similarity_score", None)
+    p.pop("relevance_score", None)
+    p.pop("source", None)
+    return json.dumps(p, ensure_ascii=False, indent=2)
+
+
+# ── Standard recommendation response ──────────────────────────────────────────
+
+def generate_response(
+    message:  str,
+    intent:   str,
+    products: list[dict],
+    history:  list[dict] | None = None,
+) -> Optional[str]:
     """
-    Output of situation detection.
-    Consumed by pipeline.py to enrich the retrieval strategy.
-    """
-    detected:          bool              = False
-    situation_key:     Optional[str]     = None
-    situation_label:   Optional[str]     = None
-    confidence:        float             = 0.0
-    predicted_needs:   list[ProductNeed] = field(default_factory=list)
-    response_context:  str               = ""
-    follow_up:         Optional[str]     = None
-    # Raw situation data for Gemini response generation
-    raw_situation:     Optional[dict]    = None
-
-
-# ── Rule-based detector ────────────────────────────────────────────────────────
-
-def _rule_detect(message: str) -> Optional[tuple[str, dict]]:
-    """
-    Match message against situation trigger keywords.
-    Returns (situation_key, situation_data) or None.
-
-    Checks multi-word triggers before single words.
-    """
-    m = message.lower()
-
-    # Try each situation, longest trigger first within each
-    for sit_key, sit_data in SITUATION_MAP.items():
-        triggers = sorted(sit_data["triggers"], key=len, reverse=True)
-        for trigger in triggers:
-            if trigger in m:
-                logger.debug("Situation rule match: '%s' → '%s'", trigger, sit_key)
-                return sit_key, sit_data
-
-    return None
-
-
-# ── Gemini detector (fallback for novel situations) ────────────────────────────
-
-_SITUATION_GEMINI_SYSTEM = """
-You are a life-situation detector for a product recommendation chatbot.
-
-When a user describes a life event or situation, identify:
-1. What situation they are in
-2. What products they likely need (even if not mentioned)
-
-Output ONLY valid JSON:
-{
-  "detected": true,
-  "situation_label": "<short label like 'Beach Vacation' or 'Home Renovation'>",
-  "situation_key": "<snake_case_key>",
-  "confidence": <0.0-1.0>,
-  "predicted_needs": [
-    {
-      "category": "<Mobile|Laptop|Fashion|Fitness|Gaming>",
-      "keywords": "<semantic search phrase>",
-      "tags": ["tag1", "tag2"],
-      "priority": <1|2|3>
-    }
-  ],
-  "response_context": "<one sentence explaining the situation>",
-  "follow_up": "<one clarifying question or null>"
-}
-
-If no clear situation is detected, output: {"detected": false}
-
-Categories available: Mobile, Laptop, Fashion, Fitness, Gaming
-""".strip()
-
-
-def _gemini_detect(message: str, history: list[dict]) -> Optional[dict]:
-    """
-    Use Gemini to detect novel situations not in the rule map.
-    Returns raw dict or None if LLM unavailable.
-    """
-    history_text = "\n".join(
-        f"{t.get('role','user').capitalize()}: {t.get('content','')[:100]}"
-        for t in history[-4:]
-    ) or "None"
-
-    user_prompt = f"""
-Conversation history:
-{history_text}
-
-Current message: "{message}"
-
-Detect the life situation and predict product needs.
-""".strip()
-
-    raw = chat_completion(
-        system=_SITUATION_GEMINI_SYSTEM,
-        user_message=user_prompt,
-        history=[],
-        max_tokens=400,
-        temperature=0.1,
-    )
-
-    if raw is None:
-        return None
-
-    try:
-        import re as _re
-        clean = _re.sub(r"```[a-z]*", "", raw).replace("```", "").strip()
-        return json.loads(clean)
-    except (json.JSONDecodeError, ValueError):
-        return None
-
-
-# ── Public API ─────────────────────────────────────────────────────────────────
-
-def detect_situation(message: str, history: list[dict] | None = None) -> SituationContext:
-    """
-    Detect the life situation from user message and conversation history.
-
-    Strategy:
-    1. Rule-based match (instant, no API call) — covers 90% of cases
-    2. Gemini detection (for novel situations) — only if rule fails
-
-    Parameters
-    ----------
-    message : current user message
-    history : conversation history for context
-
-    Returns
-    -------
-    SituationContext with predicted_needs, or SituationContext(detected=False)
+    Generate LLM recommendation response.
+    Returns None if LLM unavailable — pipeline handles fallback.
+    NEVER invents products — only uses what is in the products list.
     """
     history = history or []
 
-    logger.info("SITUATION DETECTOR | message: '%s'", message[:80])
-
-    # ── Step 1: Rule-based (instant) ──────────────────────────────────────────
-    rule_match = _rule_detect(message)
-
-    if rule_match:
-        sit_key, sit_data = rule_match
-        needs = [
-            ProductNeed(
-                category=n["category"],
-                keywords=n["keywords"],
-                tags=n.get("tags", []),
-                priority=n.get("priority", 1),
-            )
-            for n in sit_data["needs"]
-        ]
-        ctx = SituationContext(
-            detected=True,
-            situation_key=sit_key,
-            situation_label=sit_data["situation_label"],
-            confidence=0.95,
-            predicted_needs=needs,
-            response_context=sit_data["response_context"],
-            follow_up=sit_data.get("follow_up"),
+    if not products:
+        return (
+            "I searched our catalog but couldn't find products matching your request. "
+            "Try adjusting your budget or category — I'm here to help!"
         )
-        logger.info("SITUATION detected (rule): %s | needs=%d",
-                    sit_key, len(needs))
-        return ctx
 
-    # ── Step 2: Gemini (for novel/complex situations) ─────────────────────────
-    # Only call if message looks like a life situation description
-    life_signals = [
-        "i'm", "i am", "joining", "starting", "going to", "planning to",
-        "moving to", "getting", "becoming", "want to", "will be",
-    ]
-    message_lower = message.lower()
-    looks_like_situation = any(sig in message_lower for sig in life_signals)
+    user_prompt = RESPONSE_USER.format(
+        message=message,
+        intent=intent,
+        history=_format_history(history),
+        products=_format_products(products),
+    )
 
-    if looks_like_situation:
-        logger.info("SITUATION trying Gemini for novel situation")
-        gemini_result = _gemini_detect(message, history)
+    result = chat_completion(
+        system=RESPONSE_SYSTEM,
+        history=[],
+        user_message=user_prompt,
+        max_tokens=400,
+        temperature=0.7,
+    )
 
-        if gemini_result and gemini_result.get("detected"):
-            raw_needs = gemini_result.get("predicted_needs", [])
-            needs = [
-                ProductNeed(
-                    category=n.get("category", ""),
-                    keywords=n.get("keywords", ""),
-                    tags=n.get("tags", []),
-                    priority=n.get("priority", 1),
-                )
-                for n in raw_needs
-                if n.get("category") in {"Mobile", "Laptop", "Fashion", "Fitness", "Gaming"}
+    if result is None:
+        logger.warning("Response LLM unavailable — pipeline will use fallback")
+        return None
+
+    return result.strip()
+
+
+# ── Situational response ───────────────────────────────────────────────────────
+
+def generate_situation_response(
+    message:           str,
+    situation_label:   str,
+    situation_context: str,
+    products:          list[dict],
+    history:           list[dict] | None = None,
+) -> Optional[str]:
+    """
+    Generate a situation-aware response (e.g., for 'going to Goa').
+    Groups products by need and explains why each fits the situation.
+    """
+    history = history or []
+
+    if not products:
+        return (
+            f"I understand you're planning for {situation_label}! "
+            "I couldn't find specific products in our catalog for this right now. "
+            "Could you tell me which item you need most — clothing, electronics, or accessories?"
+        )
+
+    products_json = json.dumps(
+        [{
+            "name":      p.get("name"),
+            "brand":     p.get("brand"),
+            "category":  p.get("category"),
+            "price":     p.get("price"),
+            "rating":    p.get("rating"),
+            "use_cases": p.get("use_cases", [])[:3],
+            "tags":      p.get("tags", [])[:4],
+            "specs":     {k: v for k, v in p.get("specs", {}).items()
+                          if k in {"Fabric", "Material", "Battery", "Display", "Connectivity"}},
+        } for p in products[:6]],
+        ensure_ascii=False, separators=(",", ":")
+    )
+
+    user_prompt = SITUATION_RESPONSE_USER.format(
+        situation_label=situation_label,
+        message=message,
+        situation_context=situation_context,
+        products=products_json,
+    )
+
+    result = chat_completion(
+        system=SITUATION_RESPONSE_SYSTEM,
+        history=[],
+        user_message=user_prompt,
+        max_tokens=500,
+        temperature=0.7,
+    )
+
+    return result.strip() if result else None
+
+
+# ── Comparison engine ──────────────────────────────────────────────────────────
+
+# ── Brand abbreviation / alias expansion ─────────────────────────────────────
+# Maps common short-forms to likely full name fragments for DB search.
+# Add more entries as your catalog grows.
+_BRAND_ALIASES: dict[str, str] = {
+    "s24":       "galaxy s24",
+    "s25":       "galaxy s25",
+    "s23":       "galaxy s23",
+    "s22":       "galaxy s22",
+    "note":      "galaxy note",
+    "iphone":    "apple iphone",
+    "macbook":   "apple macbook",
+    "imac":      "apple imac",
+    "ipad":      "apple ipad",
+    "airpods":   "apple airpods",
+    "pixel":     "google pixel",
+    "oneplus":   "oneplus",
+    "redmi":     "xiaomi redmi",
+    "mi ":       "xiaomi mi",
+    "realme":    "realme",
+    "conceptd":  "acer conceptd",
+    "concept d": "acer conceptd",
+    "swift":     "acer swift",
+    "aspire":    "acer aspire",
+    "nitro":     "acer nitro",
+}
+
+
+def _expand_alias(name: str) -> str:
+    """Expand known abbreviations/aliases before searching. Case-insensitive."""
+    lower = name.lower().strip()
+    for alias, expansion in _BRAND_ALIASES.items():
+        if lower == alias or lower.startswith(alias + " ") or lower.endswith(" " + alias):
+            return expansion
+    return lower
+
+
+def _token_score(query_name: str, product_name: str) -> float:
+    """
+    Score how well a product name matches a query string.
+    Uses token overlap — no external libraries.
+
+    Returns 0.0–1.0 where 1.0 = all query tokens found in product name.
+    """
+    q_tokens = set(re.sub(r"[^a-z0-9]", " ", query_name.lower()).split())
+    p_tokens = set(re.sub(r"[^a-z0-9]", " ", product_name.lower()).split())
+
+    if not q_tokens:
+        return 0.0
+
+    # Short numeric tokens (model numbers like "16", "13") are high-signal
+    matched = sum(
+        1 if tok in p_tokens else
+        # Also check partial containment for model numbers like "s24" in "samsung galaxy s24 ultra"
+        (0.8 if any(tok in pt for pt in p_tokens) else 0)
+        for tok in q_tokens
+    )
+    return matched / len(q_tokens)
+
+
+def _find_product_in_db(name: str, shown_products: list[dict] | None = None) -> Optional[dict]:
+    """
+    Multi-stage fuzzy product lookup. Priority order:
+      1. Resolve against products already shown in this session (fastest, most accurate)
+      2. Exact/substring regex match in MongoDB
+      3. Token-scored candidate selection from a broad MongoDB fetch
+      4. Alias-expanded retry (handles "s24" → "galaxy s24")
+
+    Never invents data — returns None if no confident match found.
+    """
+    from backend.database import get_collection
+    from pymongo.errors import PyMongoError
+
+    name = name.strip()
+    if not name:
+        return None
+
+    # ── Stage 1: check shown products from session memory ─────────────────────
+    if shown_products:
+        best_score, best_match = 0.0, None
+        for p in shown_products:
+            score = _token_score(name, p.get("name", ""))
+            if score > best_score:
+                best_score, best_match = score, p
+        if best_score >= 0.5:
+            logger.info("FUZZY | memory hit for '%s' → '%s' (score=%.2f)", name, best_match.get("name"), best_score)
+            return best_match
+
+    try:
+        collection = get_collection()
+
+        # ── Stage 2: Direct substring match ───────────────────────────────────
+        candidates = list(collection.find(
+            {"name": {"$regex": re.escape(name), "$options": "i"}},
+            {"_id": 0}
+        ).limit(5))
+
+        if candidates:
+            # Pick highest token-score match if multiple found
+            best = max(candidates, key=lambda p: _token_score(name, p.get("name", "")))
+            logger.info("FUZZY | substring match for '%s' → '%s'", name, best.get("name"))
+            return best
+
+        # ── Stage 3: Token-based search ───────────────────────────────────────
+        # Fetch candidates matching ANY meaningful token, then score them
+        tokens = [t for t in re.split(r"[^a-z0-9]+", name.lower()) if len(t) >= 2]
+        if tokens:
+            token_clauses = [
+                {"name": {"$regex": re.escape(tok), "$options": "i"}}
+                for tok in tokens
             ]
-            ctx = SituationContext(
-                detected=True,
-                situation_key=gemini_result.get("situation_key", "unknown"),
-                situation_label=gemini_result.get("situation_label", "Your Situation"),
-                confidence=float(gemini_result.get("confidence", 0.7)),
-                predicted_needs=needs,
-                response_context=gemini_result.get("response_context", ""),
-                follow_up=gemini_result.get("follow_up"),
-                raw_situation=gemini_result,
-            )
-            logger.info("SITUATION detected (Gemini): %s | needs=%d",
-                        ctx.situation_key, len(needs))
-            return ctx
+            candidates = list(collection.find(
+                {"$or": token_clauses},
+                {"_id": 0}
+            ).limit(20))
 
-    logger.info("SITUATION not detected — normal product query")
-    return SituationContext(detected=False)
+            if candidates:
+                scored = [(p, _token_score(name, p.get("name", ""))) for p in candidates]
+                scored.sort(key=lambda x: -x[1])
+                best_p, best_s = scored[0]
+                if best_s >= 0.4:
+                    logger.info("FUZZY | token match for '%s' → '%s' (score=%.2f)", name, best_p.get("name"), best_s)
+                    return best_p
+
+        # ── Stage 4: Alias expansion retry ────────────────────────────────────
+        expanded = _expand_alias(name)
+        if expanded != name.lower():
+            logger.info("FUZZY | trying alias expansion '%s' → '%s'", name, expanded)
+            return _find_product_in_db(expanded, shown_products=None)  # don't recurse with aliases
+
+    except PyMongoError as exc:
+        logger.error("MongoDB lookup failed for '%s': %s", name, exc)
+
+    logger.info("FUZZY | no match found for '%s'", name)
+    return None
+
+
+def _extract_product_names_from_query(message: str) -> tuple[str, str]:
+    """
+    Extract two product names from a compare query.
+    Handles: "Compare X vs Y", "X versus Y", "X vs Y", "compare X and Y"
+    Returns (name_a, name_b) — best effort extraction.
+    """
+    # Remove leading "compare" / "comparison"
+    cleaned = re.sub(r"^(compare|comparison|which\s+is\s+better)\s*", "", message.strip(), flags=re.IGNORECASE)
+
+    # Split on vs / versus / and
+    parts = re.split(r"\s+(?:vs\.?|versus|and)\s+", cleaned, flags=re.IGNORECASE)
+
+    if len(parts) >= 2:
+        name_a = parts[0].strip().rstrip("?.,")
+        name_b = parts[1].strip().rstrip("?.,")
+        return name_a, name_b
+
+    # Fallback: split on comma
+    parts = cleaned.split(",", 1)
+    if len(parts) == 2:
+        return parts[0].strip(), parts[1].strip()
+
+    # Can't split — return full message as both (will likely not find either)
+    return cleaned.strip(), ""
+
+
+def generate_comparison(
+    message: str,
+    history: list[dict] | None = None,
+    shown_products: list[dict] | None = None,  # NEW — products shown in session
+) -> str:
+    """
+    Full comparison pipeline:
+    1. Extract product names from query
+    2. Resolve against session memory first (fuzzy), then MongoDB
+    3. Handle not-found gracefully
+    4. Generate structured comparison via Gemini
+
+    Returns comparison string — NEVER invents product data.
+    Always database-driven.
+    """
+    history = history or []
+    shown_products = shown_products or []
+
+    name_a, name_b = _extract_product_names_from_query(message)
+    logger.info("COMPARE | extracting: '%s' vs '%s'", name_a, name_b)
+
+    # Pass session memory so fuzzy lookup resolves "razer book" → product shown 2 turns ago
+    product_a = _find_product_in_db(name_a, shown_products=shown_products) if name_a else None
+    product_b = _find_product_in_db(name_b, shown_products=shown_products) if name_b else None
+
+    logger.info("COMPARE | found_a=%s found_b=%s", bool(product_a), bool(product_b))
+
+    # ── Handle not-found cases ─────────────────────────────────────────────────
+    if not product_a and not product_b:
+        return (
+            f"I searched our catalog but couldn't find **{name_a}** or **{name_b}**.\n\n"
+            "These products may not be in our current inventory. "
+            "Could you check the names or describe what you're looking for? "
+            "I'll find the closest available alternatives."
+        )
+
+    if not product_a:
+        found_name = product_b.get("name", name_b)
+        return COMPARISON_NOT_FOUND.format(
+            not_found=f"**{name_a}**",
+            found_message=(
+                f"I did find **{found_name}** in our catalog "
+                f"at ₹{product_b.get('price', 'N/A'):,} ⭐{product_b.get('rating', 'N/A')}. "
+                "Would you like me to recommend similar alternatives to compare it with?"
+            )
+        )
+
+    if not product_b:
+        found_name = product_a.get("name", name_a)
+        return COMPARISON_NOT_FOUND.format(
+            not_found=f"**{name_b}**",
+            found_message=(
+                f"I did find **{found_name}** in our catalog "
+                f"at ₹{product_a.get('price', 'N/A'):,} ⭐{product_a.get('rating', 'N/A')}. "
+                "Would you like me to recommend similar alternatives to compare it with?"
+            )
+        )
+
+    # ── Both found — generate comparison via Gemini ────────────────────────────
+    user_prompt = COMPARISON_USER.format(
+        message=message,
+        product_a=_format_single_product(product_a),
+        product_b=_format_single_product(product_b),
+    )
+
+    result = chat_completion(
+        system=COMPARISON_SYSTEM,
+        history=[],
+        user_message=user_prompt,
+        max_tokens=600,
+        temperature=0.3,   # low temp for factual comparison
+    )
+
+    if result is None:
+        # Fallback: plain text comparison from database data
+        return _plain_text_comparison(product_a, product_b)
+
+    return result.strip()
+
+
+def _plain_text_comparison(a: dict, b: dict) -> str:
+    """
+    Fallback comparison when Gemini is unavailable.
+    Built purely from database data — no invented content.
+    """
+    lines = [
+        f"**{a.get('name')}** vs **{b.get('name')}**\n",
+        f"| Feature | {a.get('brand', 'N/A')} | {b.get('brand', 'N/A')} |",
+        "|---------|---------|---------|",
+        f"| Price   | ₹{a.get('price', 'N/A'):,} | ₹{b.get('price', 'N/A'):,} |",
+        f"| Rating  | ⭐{a.get('rating', 'N/A')} | ⭐{b.get('rating', 'N/A')} |",
+    ]
+
+    # Add specs from database
+    specs_a = a.get("specs", {})
+    specs_b = b.get("specs", {})
+    all_spec_keys = set(specs_a.keys()) | set(specs_b.keys())
+
+    for key in sorted(all_spec_keys):
+        val_a = specs_a.get(key, "N/A")
+        val_b = specs_b.get(key, "N/A")
+        lines.append(f"| {key} | {val_a} | {val_b} |")
+
+    lines.append(
+        f"\n💡 **Quick pick:** "
+        f"{'**' + a.get('name','A') + '**' if a.get('rating',0) >= b.get('rating',0) else '**' + b.get('name','B') + '**'} "
+        f"has a higher rating. For the best fit, check the specs above for your use case."
+    )
+    return "\n".join(lines)

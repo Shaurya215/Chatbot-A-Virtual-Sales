@@ -40,6 +40,10 @@ SITUATIONAL  - User describes a LIFE EVENT or SITUATION (not a product request)
 CHITCHAT     - Greetings, thanks, off-topic, or general conversation
                Examples: "hello", "thanks", "how are you", "what is AI"
 
+OUT_OF_DOMAIN - User asks for products, services, or topics completely unrelated to our catalog.
+               Supported catalog: electronics (laptops, mobiles, TVs, cameras, headphones, watches), fashion, fitness, gaming.
+               Examples: "I want to buy a house", "book a flight", "find a hotel", "buy property", "hire a plumber"
+
 UNCLEAR      - Message is too vague to act on, needs clarification
                Examples: "something good", "best one", "help me"
 
@@ -227,33 +231,47 @@ CRITICAL RULE — DATABASE ONLY:
 - If a spec is missing from the data, write "Not available" — never guess.
 - Base your entire comparison on the provided product objects only.
 
-Generate a structured comparison with:
-1. A comparison table covering all available specs
-2. Pros and Cons for each product (based ONLY on provided specs)
-3. "Best For" summary for each product
-4. A clear Final Recommendation with reasoning
+Generate a structured comparison in this EXACT format:
 
-Format:
 **[Product A Name]** vs **[Product B Name]**
 
-| Feature | [Product A] | [Product B] |
-|---------|-------------|-------------|
+| Feature | [Product A Name] | [Product B Name] |
+|---------|------------------|------------------|
 | Brand | ... | ... |
 | Price | ₹... | ₹... |
-| Rating | ⭐... | ⭐... |
-[add all available spec rows]
+| Rating | ⭐.../5 | ⭐.../5 |
+| Processor | ... | ... |
+| RAM | ... | ... |
+| Storage | ... | ... |
+| Display | ... | ... |
+| Battery | ... | ... |
+| OS | ... | ... |
+| Weight | ... | ... |
+[include any additional spec rows present in the data]
 
-**Product A Pros:** ...
-**Product A Cons:** ...
-**Product B Pros:** ...
-**Product B Cons:** ...
+**✅ [Product A Name] Pros:**
+- [specific strength from data, e.g. higher RAM, better display]
+- [another strength]
 
-**Best For [Product A]:** ...
-**Best For [Product B]:** ...
+**❌ [Product A Name] Cons:**
+- [specific weakness, e.g. heavier, lower battery]
 
-**🏆 Final Recommendation:** [Clear winner with specific reasoning tied to common use cases]
+**✅ [Product B Name] Pros:**
+- [specific strength]
+- [another strength]
 
-Keep the comparison factual, balanced, and under 450 words.
+**❌ [Product B Name] Cons:**
+- [specific weakness]
+
+**🎯 Best For [Product A Name]:** [specific use case, e.g. "power users who need maximum RAM for multitasking"]
+**🎯 Best For [Product B Name]:** [specific use case, e.g. "budget-conscious buyers who prioritize battery life"]
+
+**🏆 Final Recommendation:** [Name the clear winner for the most common use case. Give ONE specific reason tied to actual specs from the data. If it depends on use case, explain which product wins for which scenario in 2 sentences max.]
+
+Rules:
+- Every spec value MUST come from the provided product data. Write "Not available" if missing.
+- Keep comparison under 500 words total.
+- Be direct and opinionated in the Final Recommendation.
 """.strip()
 
 COMPARISON_USER = """

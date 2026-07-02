@@ -235,6 +235,7 @@ def _extract_product_names_from_query(message: str) -> tuple[str, str]:
 def generate_comparison(
     message: str,
     history: list[dict] | None = None,
+    shown_products: list[dict] | None = None,
 ) -> str:
     """
     Full comparison pipeline:
@@ -298,7 +299,7 @@ def generate_comparison(
         system=COMPARISON_SYSTEM,
         history=[],
         user_message=user_prompt,
-        max_tokens=600,
+        max_tokens=2000,
         temperature=0.3,   # low temp for factual comparison
     )
 

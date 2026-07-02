@@ -1,13 +1,14 @@
 """
-Updated Chat Route — Backward Compatible
-==========================================
-Same /chat POST endpoint, same JSON shape your React frontend expects.
-New optional fields (situation, intent, implied_needs) available if
-the frontend wants to use them.
+backend/routes/chat.py
+=======================
+Backward-compatible chat endpoint.
+Same /chat POST shape your React frontend already expects.
 
-MODIFIED FILE — Replace backend/routes/chat.py
-
-⚠️  UPDATE THE IMPORTS BELOW to match your actual project structure.
+CHANGES FROM ORIGINAL:
+  FIX 1: Removed broken `import backend.ranking_engine` (module is merger.py)
+  FIX 2: Removed dead GeminiClientWrapper (was created but never used)
+  FIX 3: Fixed /chat/clear import path: llm.memory → backend.llm.memory
+  FIX 4: Added session_id to ChatResponse so frontend receives it back
 """
 
 import uuid
@@ -31,7 +32,7 @@ class ChatResponse(BaseModel):
     response: str
     products: list = Field(default_factory=list)
     session_id: str = ""
-    # New optional fields — frontend can use these or ignore them
+    # Optional fields — frontend can use or ignore
     intent: str = ""
     situation: str = ""
     implied_needs: list = Field(default_factory=list)
@@ -46,13 +47,13 @@ class ChatResponse(BaseModel):
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     """
-    Main chat endpoint. Same API contract as before.
+    Main chat endpoint.
 
     POST /chat
-    Body: {"message": "I'm going to Goa", "session_id": "optional"}
+    Body:     {"message": "I'm going to Goa", "session_id": "optional-uuid"}
     Response: {"response": "...", "products": [...], "session_id": "..."}
     """
-    message = request.message.strip()
+    message    = request.message.strip()
     session_id = request.session_id or str(uuid.uuid4())
 
     if not message:
@@ -62,61 +63,24 @@ async def chat(request: ChatRequest):
         )
 
     try:
-        # ─────────────────────────────────────────────
-        # ⚠️  UPDATE THESE IMPORTS for your project
-        # ─────────────────────────────────────────────
-
-        # Your Gemini client
-        from backend.llm.client import chat_completion
-
-        # The new pipeline
+        # FIX 1 + FIX 2: Clean single import — no dead wrapper, no wrong module name
         from backend.llm.pipeline import run_pipeline
-
-        # Your existing modules (pipeline wraps these)
-        db_module = None
-        faiss_module = None
-        merger_module = None
-
-        try:
-            import backend.database as db_module
-        except ImportError:
-            logger.warning("database module not found")
-
-        try:
-            import backend.faiss_search as faiss_module
-        except ImportError:
-            logger.warning("faiss_search module not found")
-
-        try:
-            import backend.ranking_engine as merger_module
-        except ImportError:
-            logger.warning("merger module not found")
-
-        # Create an async wrapper for the new pipeline to use
-        import asyncio
-        class GeminiClientWrapper:
-            async def generate(self, prompt: str) -> str:
-                return await asyncio.get_event_loop().run_in_executor(
-                    None, 
-                    chat_completion, 
-                    "You are an AI assistant.", prompt, []
-                )
-        
-        gemini_wrapper = GeminiClientWrapper()
 
         result = await run_pipeline(
             message=message,
-            session_id=session_id
+            session_id=session_id,
         )
 
         return ChatResponse(
             response=result.response,
             products=result.products,
-            intent=result.intent
+            session_id=session_id,
+            intent=result.intent,
+            fallback_used=result.fallback,
         )
 
     except Exception as e:
-        logger.critical(f"Chat endpoint error: {e}", exc_info=True)
+        logger.critical("Chat endpoint error: %s", e, exc_info=True)
         return ChatResponse(
             response="Something went wrong, but I'm still here! Try asking again.",
             session_id=session_id,
@@ -130,10 +94,11 @@ async def chat(request: ChatRequest):
 @router.post("/chat/clear")
 async def clear_chat_session(request: ChatRequest):
     """Clear session memory."""
-    from llm.memory import clear_session
+    # FIX 3: Correct import path (was: from llm.memory import clear_session)
+    from backend.llm.memory import memory
     sid = request.session_id or ""
     if sid:
-        clear_session(sid)
+        memory.clear_session(sid)
     return {"status": "cleared", "session_id": sid}
 
 

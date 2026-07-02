@@ -24,7 +24,7 @@ function initials(name) {
 
 function formatPrice(price) {
   if (price === null || price === undefined) return 'Price unavailable'
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price)
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(price)
 }
 
 function Stars({ rating }) {
